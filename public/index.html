@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mahmoud: Basket Rush</title>
+<meta name="description" content="An arcade mini-game: steer a firefighter's elevator basket up a burning building to put out window fires and rescue trapped cats and people before time runs out. Flat cartoon style with bold outlines and a sunset sky. Scores go on a shared live leaderboard where players compete for first place.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: loud, playful arcade cabinet for a firefighter cartoon
+   IDEA: a fire-station arcade machine; the leaderboard is the station's duty board
+   PICTURE: the live game canvas: sunset sky, brick tower, Degii truck, Mahmoud in the basket
+   COLOUR and TYPE: engine red #c8261c, deep navy #26243f, sunset peach; Poppins 800 + Inter
+   LAYOUT: cabinet (HUD, canvas) left, duty board right; stacks below 900px */
+:root{color-scheme:light dark;--bg:light-dark(#f6f1ea,#17152a);--ink:light-dark(#26243f,#f3efe8);--card:light-dark(#fff,#232040);--mut:light-dark(#6b6785,#aaa6c4);--red:#c8261c;--navy:#26243f;--line:light-dark(#e4ddd2,#34305a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:Poppins,system-ui,sans-serif;font-weight:800;line-height:1.05}
+button{font:700 16px Poppins,system-ui,sans-serif;min-height:44px;padding:0 22px;border:0;border-radius:12px;background:var(--red);color:#fff;cursor:pointer;box-shadow:0 4px 0 #8e1a12}
+button:active{transform:translateY(2px);box-shadow:0 2px 0 #8e1a12}
+button:focus-visible,input:focus-visible{outline:3px solid #ffb547;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(16px,3vw,32px) max(4vw,14px)}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+h1{font-size:clamp(30px,4.4vw,48px);margin:0;color:var(--red);text-wrap:balance}
+header p{margin:4px 0 0;color:var(--mut);max-width:60ch}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.cab{background:var(--navy);border-radius:22px;padding:12px;box-shadow:0 10px 0 #14122a, 0 18px 40px rgba(0,0,0,.25)}
+.hud{display:flex;gap:8px;flex-wrap:wrap;padding:4px 4px 10px;color:#fff}
+.hud div{background:#35325a;border-radius:10px;padding:6px 12px;font:600 14px Inter,sans-serif;display:flex;gap:8px;align-items:baseline}
+.hud b{font:800 20px Poppins,sans-serif}
+.hud .sc b{color:#ffcf5a}.hud .hp b{color:#ff6b5e;letter-spacing:2px}
+.fig{position:relative;aspect-ratio:16/10;border-radius:14px;overflow:hidden;background:#f7b58a;touch-action:manipulation}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.fig.tall{aspect-ratio:600/840}
+.pad{display:none;justify-content:center;gap:10px;padding:12px 0 4px;touch-action:manipulation}
+.pad button{width:64px;min-height:56px;padding:0;font-size:26px;line-height:1;background:#35325a;box-shadow:0 4px 0 #14122a;-webkit-tap-highlight-color:transparent;user-select:none}
+.pad button:active{box-shadow:0 1px 0 #14122a}
+@media (pointer:coarse),(max-width:900px){.pad{display:flex}}
+@media (max-width:600px){.wrap{padding:12px 10px}.cab{padding:8px;border-radius:16px}.hud div{padding:4px 9px;font-size:12px}.hud b{font-size:16px}header p{font-size:15px}}
+.ov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(23,21,42,.62);padding:16px}
+.ov[hidden]{display:none}
+.panel{background:var(--card);color:var(--ink);border-radius:18px;padding:22px;max-width:420px;width:100%;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+.panel h2{font-size:28px;margin:0 0 6px;color:var(--red)}
+.panel p{margin:0 0 14px;color:var(--mut)}
+.panel .big{font-size:52px;color:var(--ink);margin:4px 0}
+.panel label{display:block;text-align:left;font-weight:600;font-size:14px;margin-bottom:4px}
+.panel input{width:100%;font:16px Inter,sans-serif;min-height:44px;padding:0 12px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);margin-bottom:12px}
+.keys{font-size:13px;color:var(--mut);margin-top:10px}
+.how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+@media(max-width:600px){.how{grid-template-columns:minmax(0,1fr)}}
+.how div{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px 14px;font-size:15px}
+.how b{font-family:Poppins,sans-serif;color:var(--red)}
+</style>
+<div class="wrap">
+<header>
+  <div>
+    <h1>Mahmoud: Basket Rush</h1>
+    <p>Steer Degii's elevator basket up the burning tower. Put out the fires, save the cats and the people, and climb the duty board.</p>
+  </div>
+</header>
+<div class="grid">
+<section>
+  <div class="cab">
+    <div class="hud">
+      <div class="sc">Score <b id="hScore">0</b></div>
+      <div>Combo <b id="hCombo">x1</b></div>
+      <div class="hp">Lives <b id="hLives">♥♥♥</b></div>
+      <div>Time <b id="hTime">0s</b></div>
+      <div>Level <b id="hLvl">1</b></div>
+    </div>
+    <div class="fig" id="fig">
+      <canvas id="cv" aria-label="Game: a burning building with windows; move the basket to windows" role="img"></canvas>
+      <div class="ov" id="ovStart">
+        <form class="panel" id="startForm">
+          <h2>Ready, firefighter?</h2>
+          <p>Tap a window to send the basket there, or use the arrow buttons or keys.</p>
+          <label for="nick">Your name on the leaderboard</label>
+          <input id="nick" maxlength="16" autocomplete="nickname" placeholder="e.g. Mahmoud" required>
+          <button type="submit">Start the rescue</button>
+          <div class="keys">Arrows / WASD to move &middot; P to pause</div>
+        </form>
+      </div>
+      <div class="ov" id="ovEnd" hidden>
+        <div class="panel">
+          <h2>Shift over!</h2>
+          <div class="big" id="endScore">0</div>
+          <p id="endNote">points</p>
+          <button id="again" type="button">Play again</button>
+        </div>
+      </div>
+      <div class="ov" id="ovPause" hidden><div class="panel"><h2>Paused</h2><p>Press P or tap Resume.</p><button id="resume" type="button">Resume</button></div></div>
+    </div>
+    <div class="pad" aria-label="Move the basket">
+      <button type="button" data-m="-1,0" aria-label="Left">&#9664;</button>
+      <button type="button" data-m="0,-1" aria-label="Up">&#9650;</button>
+      <button type="button" data-m="0,1" aria-label="Down">&#9660;</button>
+      <button type="button" data-m="1,0" aria-label="Right">&#9654;</button>
+      <button type="button" id="pauseBtn" aria-label="Pause">II</button>
+    </div>
+  </div>
+  <div class="how">
+    <div><b>Fires</b> grow in the windows. Park the basket in front of one to spray it out (+10). If a fire fills the window you lose a life.</div>
+    <div><b>Cats &amp; people</b> wave for help. Reach them before their ring runs out: cat +50, person +80.</div>
+    <div><b>It never stops getting harder.</b> Every 20 seconds is a new level: fires spawn faster and grow quicker, and trapped people have less time. <b>Combo</b> climbs with every save in a row (up to x5) and resets when you lose a life or stall for 4 seconds.</div>
+  </div>
+</section>
+<style>
+.board{background:var(--card);border-radius:18px;padding:18px;border:2px solid var(--line)}
+.board h2{font-size:24px;margin:0;color:var(--ink)}
+.board .st{font-size:13px;color:var(--mut);margin:2px 0 12px}
+.board ol{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.board li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:light-dark(#f6f1ea,#2b2850)}
+.board li .r{font:800 16px Poppins,sans-serif;color:var(--mut);text-align:center}
+.board li:nth-child(1) .r{color:#d79a00}.board li:nth-child(2) .r{color:#8c94a8}.board li:nth-child(3) .r{color:#b0683a}
+.board li .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.board li .s{font:800 17px Poppins,sans-serif;text-align:right;font-variant-numeric:tabular-nums}
+.board li.me{background:var(--red);color:#fff}.board li.me .r{color:#fff}
+.board .empty{color:var(--mut);font-size:15px;padding:8px 0}
+.mybest{margin-top:12px;font-size:14px;color:var(--mut)}
+</style>
+<aside class="board" aria-live="polite">
+  <h2>Duty board</h2>
+  <div class="st" id="lbStatus">Connecting to the leaderboard…</div>
+  <ol id="lb"><li class="empty" style="display:block;background:none">Loading scores…</li></ol>
+  <div class="mybest" id="myBest"></div>
+</aside>
+</div>
+</div>
+
+<script>
+{
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+const COLS = 4, ROWS = 5;
+// two layouts: wide (desktop, iPad, phone landscape) and tall (phone portrait)
+const LAY = {
+  wide: { W: 960, H: 600, WX: 430, WY: 64, WW: 104, WH: 78, GX: 22, GY: 24, GROUND: 566, tx: 40, sun: [250, 300] },
+  tall: { W: 600, H: 840, WX: 150, WY: 140, WW: 92, WH: 74, GX: 16, GY: 22, GROUND: 760, tx: 8, sun: [92, 96] }
+};
+let W, H, WX, WY, WW, WH, GX, GY, GROUND, TX, TY, SUN, layName = '';
+function setLayout(name){
+  if (name === layName) return; layName = name; const L = LAY[name];
+  ({ W, H, WX, WY, WW, WH, GX, GY, GROUND } = L); TX = L.tx; TY = GROUND - 96; SUN = L.sun;
+  document.getElementById('fig').classList.toggle('tall', name === 'tall');
+  if (S) { const p = basketPos(S.tc, S.tr); S.bx = p.x; S.by = p.y; S.drops = []; }
+}
+function pickLayout(){ const w = document.querySelector('.cab').clientWidth; setLayout(w < 560 && window.innerHeight > window.innerWidth ? 'tall' : 'wide'); }
+const $ = id => document.getElementById(id);
+let dpr = 1;
+function fit(){ const r = cv.getBoundingClientRect(); dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); }
+let S = null, running = false, paused = false, last = 0;
+pickLayout();
+const ro = new ResizeObserver(() => { pickLayout(); fit(); }); ro.observe(cv); ro.observe(document.querySelector('.cab'));
+
+// ---------- state ----------
+
+const winRect = (c, r) => ({ x: WX + c * (WW + GX), y: WY + r * (WH + GY), w: WW, h: WH });
+function newGame(){
+  S = { score: 0, combo: 1, lastSave: 0, lives: 3, t: 0, spawnT: 1.2,
+        wins: Array.from({length: COLS * ROWS}, () => ({ k: 'none', f: 0, tm: 0, T: 1, pop: 0 })),
+        stage: 1, tc: 0, tr: ROWS - 1, bx: 0, by: 0, spray: 0, drops: [], floaters: [], shake: 0 };
+  const p = basketPos(S.tc, S.tr); S.bx = p.x; S.by = p.y;
+}
+function level(){ return S.t / 20; }  // +1 every 20 s, never capped
+function basketPos(c, r){ const w = winRect(c, r); return { x: w.x + w.w / 2, y: w.y + w.h - 4 }; }
+const W_ = (c, r) => S.wins[r * COLS + c];
+function float(x, y, txt, col){ S.floaters.push({ x, y, txt, col, a: 1 }); }
+
+function spawn(){
+  const free = [];
+  S.wins.forEach((w, i) => { if (w.k === 'none' && !(i % COLS === S.tc && Math.floor(i / COLS) === S.tr)) free.push(i); });
+  if (!free.length) return;
+  const w = S.wins[free[Math.floor(Math.random() * free.length)]];
+  const roll = Math.random(), lvl = level();
+  if (roll < 0.72) { w.k = 'fire'; w.f = 0.22; }
+  else { w.k = roll < 0.88 ? 'cat' : 'person'; w.T = w.tm = Math.max(2.6, 7.5 - 0.9 * lvl); }
+  w.pop = 1;
+}
+function loseLife(w, msg){
+  S.lives--; S.combo = 1; S.shake = 0.35;
+  const i = S.wins.indexOf(w), c = i % COLS, r = Math.floor(i / COLS), R = winRect(c, r);
+  float(R.x + R.w / 2, R.y, msg, '#ff6b5e');
+  if (S.lives <= 0) end();
+}
+function save(w, pts, label){
+  const now = S.t; S.combo = (now - S.lastSave < 4) ? Math.min(5, S.combo + 1) : 1; S.lastSave = now;
+  const got = pts * S.combo; S.score += got;
+  const i = S.wins.indexOf(w), R = winRect(i % COLS, Math.floor(i / COLS));
+  float(R.x + R.w / 2, R.y + 10, `+${got} ${label}`, '#ffcf5a');
+}
+
+function step(dt){
+  S.t += dt;
+  const lvl = level();
+  const stage = 1 + Math.floor(S.t / 20);
+  if (stage > S.stage) { S.stage = stage; float(WX + (COLS * (WW + GX) - GX) / 2, WY - 50, 'Level ' + stage + ': faster!', '#7fd0ff'); }
+  S.score += dt * (2 + lvl);
+  if (S.t - S.lastSave > 4) S.combo = 1;
+  // spawn
+  S.spawnT -= dt;
+  if (S.spawnT <= 0) { spawn(); if (Math.random() < Math.min(0.6, lvl * 0.12)) spawn(); S.spawnT = Math.max(0.3, 1.7 / (1 + 0.55 * lvl)) + Math.random() * 0.3; }
+  // move basket
+  const tg = basketPos(S.tc, S.tr), dx = tg.x - S.bx, dy = tg.y - S.by, d = Math.hypot(dx, dy), sp = 820 * dt;
+  if (d <= sp) { S.bx = tg.x; S.by = tg.y; } else { S.bx += dx / d * sp; S.by += dy / d * sp; }
+  const arrived = d < 3;
+  S.spray = 0;
+  S.wins.forEach((w, i) => {
+    const c = i % COLS, r = Math.floor(i / COLS), here = arrived && c === S.tc && r === S.tr;
+    w.pop = Math.max(0, w.pop - dt * 3);
+    if (w.k === 'fire') {
+      if (here) { S.spray = 1; w.f -= (0.95 + 0.08 * lvl) * dt; if (w.f <= 0) { w.k = 'none'; w.f = 0; save(w, 10, 'fire out'); } }
+      else {
+        w.f += 0.06 * (1 + 0.6 * lvl) * dt;
+        if (w.f >= 1) {
+          w.k = 'burnt'; w.f = 0; loseLife(w, 'Window lost!');
+          const nb = [[c - 1, r], [c + 1, r], [c, r - 1]].filter(([a, b]) => a >= 0 && a < COLS && b >= 0 && W_(a, b).k === 'none');
+          if (nb.length && S.lives > 0) { const [a, b] = nb[Math.floor(Math.random() * nb.length)]; const n = W_(a, b); n.k = 'fire'; n.f = 0.3; n.pop = 1; }
+        }
+      }
+    } else if (w.k === 'cat' || w.k === 'person') {
+      if (here) { const pts = w.k === 'cat' ? 50 : 80, lab = w.k === 'cat' ? 'cat saved' : 'rescued'; w.k = 'none'; save(w, pts, lab); }
+      else { w.tm -= dt; if (w.tm <= 0) { w.k = 'none'; loseLife(w, 'Too late!'); } }
+    }
+  });
+  if (S.spray && Math.random() < 0.9) for (let k = 0; k < 3; k++) S.drops.push({ x: S.bx - 18, y: S.by - 46, vx: 120 + Math.random() * 120, vy: -160 - Math.random() * 120, a: 0.5 });
+  S.drops.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 600 * dt; p.a -= dt; });
+  S.drops = S.drops.filter(p => p.a > 0);
+  S.floaters.forEach(f => { f.y -= 40 * dt; f.a -= dt * 0.8; });
+  S.floaters = S.floaters.filter(f => f.a > 0);
+  S.shake = Math.max(0, S.shake - dt);
+}
+
+// ---------- drawing ----------
+const OL = '#1d1b33';
+function rr(x, y, w, h, r){ ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+function box(x, y, w, h, fill, r = 4, lw = 4){ rr(x, y, w, h, r); ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = lw; ctx.strokeStyle = OL; ctx.stroke(); }
+function circ(x, y, r, fill, lw = 4){ ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = fill; ctx.fill(); if (lw) { ctx.lineWidth = lw; ctx.strokeStyle = OL; ctx.stroke(); } }
+
+function drawScene(time){
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#7b78c9'); g.addColorStop(0.45, '#e69bb0'); g.addColorStop(0.8, '#ffc98f'); g.addColorStop(1, '#ffd8a8');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  circ(SUN[0], SUN[1], 70, 'rgba(255,236,180,.55)', 0); circ(SUN[0], SUN[1], 46, '#fff0c4', 0);
+  ctx.fillStyle = 'rgba(80,60,120,.35)';
+  [[0, 186, 70], [80, 146, 60], [150, 206, 50], [210, 156, 80], [300, 176, 60]].forEach(([x, h, w]) => ctx.fillRect(x, GROUND - h, w, h));
+  // ground
+  ctx.fillStyle = '#8ab35a'; ctx.fillRect(0, GROUND, W, H - GROUND);
+  ctx.fillStyle = '#b8a7a0'; ctx.fillRect(0, GROUND, W, 14);
+  ctx.lineWidth = 4; ctx.strokeStyle = OL; ctx.beginPath(); ctx.moveTo(0, GROUND); ctx.lineTo(W, GROUND); ctx.stroke();
+  // building
+  box(WX - 26, WY - 34, COLS * (WW + GX) - GX + 52, GROUND - WY + 34, '#c25540', 6, 5);
+  ctx.fillStyle = 'rgba(0,0,0,.08)';
+  for (let y = WY - 20; y < GROUND; y += 18) ctx.fillRect(WX - 22, y, COLS * (WW + GX) - GX + 44, 3);
+  box(WX - 34, WY - 44, COLS * (WW + GX) - GX + 68, 16, '#8f3a2c', 4, 4);
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) drawWindow(c, r, W_(c, r), time);
+}
+function drawWindow(c, r, w, time){
+  const R = winRect(c, r), s = 1 + w.pop * 0.08;
+  ctx.save(); ctx.translate(R.x + R.w / 2, R.y + R.h / 2); ctx.scale(s, s); ctx.translate(-R.w / 2, -R.h / 2);
+  const glass = w.k === 'burnt' ? '#2a2230' : (w.k === 'fire' ? '#5a2a22' : '#3b4a78');
+  box(0, 0, R.w, R.h, glass, 3, 5);
+  ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(8, 6, 16, R.h - 12);
+  if (w.k === 'burnt') { ctx.fillStyle = '#111'; ctx.globalAlpha = .5; ctx.fillRect(4, 4, R.w - 8, R.h - 8); ctx.globalAlpha = 1; }
+  if (w.k === 'fire') drawFire(R.w / 2, R.h - 6, w.f, time + c * 7 + r * 3);
+  if (w.k === 'cat') drawCat(R.w / 2, R.h - 8, time);
+  if (w.k === 'person') drawPerson(R.w / 2, R.h - 2, time);
+  ctx.lineWidth = 4; ctx.strokeStyle = '#f3efe8'; ctx.strokeRect(R.w / 2 - 1, 2, 2, R.h - 4);
+  box(-6, R.h - 4, R.w + 12, 10, '#e9e2d6', 2, 4);
+  ctx.restore();
+  if (w.k === 'cat' || w.k === 'person') {
+    const p = Math.max(0, w.tm / w.T);
+    ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(29,27,51,.6)'; ctx.beginPath(); ctx.arc(R.x + R.w - 8, R.y + 8, 13, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = p > 0.35 ? '#ffcf5a' : '#ff6b5e'; ctx.beginPath(); ctx.arc(R.x + R.w - 8, R.y + 8, 13, -Math.PI / 2, -Math.PI / 2 + p * Math.PI * 2); ctx.stroke();
+  }
+}
+function drawFire(x, y, f, t){
+  const h = 18 + f * 62, wv = Math.sin(t * 9) * 4;
+  ctx.fillStyle = 'rgba(60,40,50,.35)'; circ(x + wv, y - h - 10, 10 + f * 16, 'rgba(70,60,80,.35)', 0);
+  [[1, '#ff5a2a', 36], [0.7, '#ffb02e', 24], [0.42, '#fff1a6', 13]].forEach(([k, col, wd]) => {
+    const hh = h * k, ww = wd * (0.7 + f * 0.6);
+    ctx.beginPath(); ctx.moveTo(x - ww, y);
+    ctx.quadraticCurveTo(x - ww, y - hh * 0.6, x + wv * k, y - hh);
+    ctx.quadraticCurveTo(x + ww, y - hh * 0.6, x + ww, y); ctx.closePath();
+    ctx.fillStyle = col; ctx.fill(); if (k === 1) { ctx.lineWidth = 3; ctx.strokeStyle = OL; ctx.stroke(); }
+  });
+}
+function drawCat(x, y, t){
+  const b = Math.sin(t * 6) * 2;
+  box(x - 16, y - 22 + b, 32, 22, '#f19a3e', 10, 3);
+  ctx.beginPath(); ctx.moveTo(x - 15, y - 18 + b); ctx.lineTo(x - 10, y - 32 + b); ctx.lineTo(x - 3, y - 20 + b); ctx.moveTo(x + 15, y - 18 + b); ctx.lineTo(x + 10, y - 32 + b); ctx.lineTo(x + 3, y - 20 + b);
+  ctx.fillStyle = '#f19a3e'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = OL; ctx.stroke();
+  circ(x - 6, y - 12 + b, 2.5, OL, 0); circ(x + 6, y - 12 + b, 2.5, OL, 0);
+}
+function drawPerson(x, y, t){
+  const wave = Math.sin(t * 8) * 0.5;
+  box(x - 15, y - 30, 30, 30, '#3f8fd8', 6, 3);
+  circ(x, y - 42, 12, '#e8b98f', 3);
+  ctx.save(); ctx.translate(x + 13, y - 26); ctx.rotate(-0.9 + wave); box(-3, -26, 7, 26, '#3f8fd8', 3, 3); ctx.restore();
+}
+function drawTruck(){
+  const bx = TX, by = TY;
+  box(bx, by, 250, 70, '#d23a2c', 6, 5);
+  box(bx + 175, by - 34, 75, 54, '#d23a2c', 6, 5);
+  box(bx + 192, by - 26, 48, 26, '#bfe3f6', 4, 4);
+  ctx.fillStyle = '#ffcf5a'; ctx.fillRect(bx + 8, by + 30, 234, 8); ctx.fillStyle = '#d9d4cc'; ctx.fillRect(bx + 8, by + 38, 234, 5);
+  ctx.font = '800 18px Poppins, sans-serif'; ctx.fillStyle = '#fff'; ctx.fillText('DEGII', bx + 20, by + 24);
+  box(bx + 195, by - 44, 34, 10, '#3f8fd8', 3, 3);
+  [bx + 50, bx + 200].forEach(x => { circ(x, by + 72, 22, '#26243f', 5); circ(x, by + 72, 9, '#c9c4bc', 3); });
+  circ(bx + 120, by - 4, 16, '#9a9aa6', 4);
+}
+function drawBoom(){
+  const px = TX + 120, py = TY - 4, x2 = S.bx - 44, y2 = S.by - 2;
+  ctx.lineCap = 'round';
+  ctx.lineWidth = 18; ctx.strokeStyle = OL; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(x2, y2); ctx.stroke();
+  ctx.lineWidth = 11; ctx.strokeStyle = '#e9e2d6'; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(x2, y2); ctx.stroke();
+  const n = 9; ctx.lineWidth = 2.5; ctx.strokeStyle = OL;
+  for (let i = 1; i < n; i++) { const t = i / n, x = px + (x2 - px) * t, y = py + (y2 - py) * t; ctx.beginPath(); ctx.moveTo(x - 4, y - 5); ctx.lineTo(x + 4, y + 5); ctx.stroke(); }
+  circ(px, py, 12, '#9a9aa6', 4);
+}
+function drawBasket(time){
+  const x = S.bx, y = S.by;
+  // Mahmoud
+  const mx = x - 8, my = y - 40, bob = S.spray ? Math.sin(time * 20) * 1.5 : 0;
+  box(mx - 17, my - 6 + bob, 34, 42, '#c8261c', 4, 4);
+  ctx.fillStyle = '#ffcf5a'; ctx.fillRect(mx - 15, my + 8 + bob, 30, 4); ctx.fillStyle = '#bdb6aa'; ctx.fillRect(mx - 15, my + 12 + bob, 30, 3);
+  circ(mx, my - 22 + bob, 15, '#e8b98f', 4);
+  circ(mx - 6, my - 22 + bob, 5, '#26243f', 2); circ(mx + 6, my - 22 + bob, 5, '#26243f', 2);
+  ctx.beginPath(); ctx.ellipse(mx, my - 31 + bob, 24, 6, 0, 0, Math.PI * 2); ctx.fillStyle = '#c8261c'; ctx.fill(); ctx.lineWidth = 3.5; ctx.strokeStyle = OL; ctx.stroke();
+  ctx.beginPath(); ctx.arc(mx, my - 32 + bob, 14, Math.PI, 0); ctx.fillStyle = '#c8261c'; ctx.fill(); ctx.stroke();
+  box(mx - 5, my - 44 + bob, 10, 9, '#ffcf5a', 2, 2.5);
+  // hose
+  box(x + 6, y - 52, 28, 8, '#3a3a4a', 3, 3);
+  // basket rails
+  box(x - 46, y - 18, 72, 26, 'rgba(233,226,214,.25)', 3, 4);
+  ctx.lineWidth = 3; ctx.strokeStyle = OL; for (let i = 1; i < 4; i++) { ctx.beginPath(); ctx.moveTo(x - 46 + i * 18, y - 18); ctx.lineTo(x - 46 + i * 18, y + 8); ctx.stroke(); }
+  box(x - 50, y + 6, 80, 8, '#e9e2d6', 2, 4);
+  // water
+  S.drops.forEach(p => { ctx.globalAlpha = Math.max(0, p.a * 2); circ(p.x, p.y, 4, '#7fd0ff', 0); });
+  ctx.globalAlpha = 1;
+}
+function draw(time){
+  const k = cv.width / W;
+  ctx.setTransform(k, 0, 0, cv.height / H, 0, 0);
+  if (S && S.shake) ctx.translate((Math.random() - .5) * 10 * S.shake, (Math.random() - .5) * 10 * S.shake);
+  drawScene(time);
+  drawTruck();
+  if (S) { drawBoom(); drawBasket(time);
+    const tg = winRect(S.tc, S.tr); ctx.setLineDash([8, 6]); ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.strokeRect(tg.x - 6, tg.y - 6, tg.w + 12, tg.h + 12); ctx.setLineDash([]);
+    ctx.textAlign = 'center'; ctx.font = '800 20px Poppins, sans-serif';
+    S.floaters.forEach(f => { ctx.globalAlpha = Math.max(0, f.a); ctx.lineWidth = 5; ctx.strokeStyle = OL; ctx.strokeText(f.txt, f.x, f.y); ctx.fillStyle = f.col; ctx.fillText(f.txt, f.x, f.y); });
+    ctx.globalAlpha = 1; ctx.textAlign = 'start';
+  }
+}
+function hud(){
+  $('hScore').textContent = Math.floor(S.score);
+  $('hCombo').textContent = 'x' + S.combo;
+  $('hLives').textContent = '♥'.repeat(Math.max(0, S.lives)) + '♡'.repeat(3 - Math.max(0, S.lives));
+  $('hTime').textContent = Math.floor(S.t) + 's';
+  $('hLvl').textContent = S.stage;
+}
+function loop(ts){
+  const now = ts / 1000, dt = Math.min(0.05, now - (last || now)); last = now;
+  if (running && !paused) { step(dt); hud(); }
+  draw(now);
+  requestAnimationFrame(loop);
+}
+newGame(); requestAnimationFrame(loop);
+
+// ---------- input ----------
+function move(dc, dr){ if (!running || paused) return; S.tc = Math.max(0, Math.min(COLS - 1, S.tc + dc)); S.tr = Math.max(0, Math.min(ROWS - 1, S.tr + dr)); }
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  const m = { ArrowLeft: [-1, 0], a: [-1, 0], ArrowRight: [1, 0], d: [1, 0], ArrowUp: [0, -1], w: [0, -1], ArrowDown: [0, 1], s: [0, 1] }[e.key];
+  if (m && running) { e.preventDefault(); move(...m); }
+  if ((e.key === 'p' || e.key === 'P') && running) setPause(!paused);
+});
+cv.addEventListener('pointerdown', e => {
+  if (!running || paused) return;
+  const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
+  let best = null, bd = 1e9;
+  for (let rr = 0; rr < ROWS; rr++) for (let c = 0; c < COLS; c++) { const R = winRect(c, rr), d = Math.hypot(x - (R.x + R.w / 2), y - (R.y + R.h / 2)); if (d < bd) { bd = d; best = [c, rr]; } }
+  if (best && bd < 140) { S.tc = best[0]; S.tr = best[1]; }
+});
+function setPause(v){ paused = v; $('ovPause').hidden = !v; }
+document.querySelectorAll('.pad [data-m]').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); const [dc, dr] = b.dataset.m.split(',').map(Number); move(dc, dr); }));
+$('pauseBtn').addEventListener('click', () => { if (running) setPause(!paused); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && running && !paused) setPause(true); });
+$('resume').onclick = () => setPause(false);
+
+let nick = '';
+try { nick = localStorage.getItem('br_nick') || ''; } catch (e) {}
+$('nick').value = nick;
+$('startForm').addEventListener('submit', e => {
+  e.preventDefault();
+  nick = $('nick').value.trim().slice(0, 16) || 'Firefighter';
+  try { localStorage.setItem('br_nick', nick); } catch (e) {}
+  start();
+});
+$('again').onclick = start;
+function start(){ newGame(); running = true; paused = false; $('ovStart').hidden = true; $('ovEnd').hidden = true; $('ovPause').hidden = true; cv.focus?.(); }
+function end(){
+  if (!running) return;
+  running = false;
+  const sc = Math.floor(S.score);
+  $('endScore').textContent = sc;
+  $('endNote').textContent = 'points, level ' + S.stage + ', ' + Math.floor(S.t) + ' seconds on shift';
+  $('ovEnd').hidden = false;
+  submit(sc);
+}
+
+// ---------- leaderboard ----------
+let me = null, myBest = 0, rows = [], online = false;
+try { myBest = +(localStorage.getItem('br_best') || 0); } catch (e) {}
+showMyBest();
+function showMyBest(){ $('myBest').textContent = myBest ? 'Your best: ' + myBest : ''; }
+function renderBoard(){
+  const ol = $('lb'); ol.textContent = '';
+  if (!rows.length) { const li = document.createElement('li'); li.className = 'empty'; li.style.cssText = 'display:block;background:none'; li.textContent = 'No scores yet. Be the first on the board!'; ol.appendChild(li); return; }
+  rows.forEach((r, i) => {
+    const li = document.createElement('li'); if (r.id === me) li.className = 'me';
+    const a = document.createElement('span'); a.className = 'r'; a.textContent = i + 1;
+    const n = document.createElement('span'); n.className = 'n'; n.textContent = String(r.name || 'Firefighter').slice(0, 16);
+    const s = document.createElement('span'); s.className = 's'; s.textContent = Math.floor(+r.best || 0);
+    li.append(a, n, s); ol.appendChild(li);
+  });
+}
+function localBoard(){ rows = myBest ? [{ id: 'local', name: nick || 'You', best: myBest }] : []; me = 'local'; renderBoard(); }
+// anonymous per-device key; the server derives the public player id from it
+function playerKey(){
+  let k = '';
+  try { k = localStorage.getItem('br_key') || ''; } catch (e) {}
+  if (!/^[0-9a-f]{32}$/.test(k)) {
+    k = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+    try { localStorage.setItem('br_key', k); } catch (e) {}
+  }
+  return k;
+}
+const KEY = playerKey();
+async function api(url, body){
+  const opt = body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {};
+  const res = await fetch(url, { ...opt, cache: 'no-store', signal: AbortSignal.timeout(8000) });
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  return res.json();
+}
+function showBoard(list){
+  online = true; rows = list;
+  $('lbStatus').textContent = 'Live: top 20, updates as people play';
+  renderBoard();
+}
+async function refresh(){
+  try { showBoard((await api('/api/scores')).scores); }
+  catch (e) {
+    if (online) { $('lbStatus').textContent = 'Leaderboard unavailable right now.'; return; }
+    $('lbStatus').textContent = 'Leaderboard offline: scores stay on this device.'; localBoard();
+  }
+}
+async function submit(sc){
+  const isBest = sc > myBest;
+  if (isBest) { myBest = sc; try { localStorage.setItem('br_best', String(sc)); } catch (e) {} }
+  showMyBest();
+  try {
+    const r = await api('/api/scores', { key: KEY, name: nick || 'Firefighter', score: myBest });
+    me = r.id; showBoard(r.scores);
+    const rank = rows.findIndex(x => x.id === me);
+    // ignore the reply if a new round already started
+    if (isBest && !running) $('endNote').textContent = 'New personal best!' + (rank >= 0 ? ' You are #' + (rank + 1) : '');
+  } catch (e) {
+    $('lbStatus').textContent = 'Could not save your score. It is kept on this device.';
+    if (!online) localBoard();
+  }
+}
+(async () => {
+  try { me = (await api('/api/me', { key: KEY })).id; } catch (e) {}
+  await refresh();
+  setInterval(() => { if (!document.hidden) refresh(); }, 5000);
+})();
+}
+</script>
+</body>
+</html>
